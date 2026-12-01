@@ -355,7 +355,7 @@ public @interface JsonFormat
         READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE,
 
         /**
-         * Override for {@code DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE},
+         * Override for {@code DeserializationFeature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS},
          * (counterpart to {@link #WRITE_DATE_TIMESTAMPS_AS_NANOSECONDS}),
          * similar constraints apply.
          *
