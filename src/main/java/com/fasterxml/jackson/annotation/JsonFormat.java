@@ -423,9 +423,6 @@ public @interface JsonFormat
          * contained before the update.
          *<p>
          * Only affects deserialization, has no effect on serialization.
-         *<p>
-         * NOTE: only supported by Jackson 3.x databind, starting with 3.4; has no effect
-         * with Jackson 2.x.
          *
          * @since 2.24
          */
