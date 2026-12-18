@@ -413,7 +413,23 @@ public @interface JsonFormat
          *
          * @since 2.8
          */
-        ADJUST_DATES_TO_CONTEXT_TIME_ZONE
+        ADJUST_DATES_TO_CONTEXT_TIME_ZONE,
+
+        /**
+         * Override for <code>DeserializationFeature.FAIL_ON_DUPLICATE_SET_ELEMENTS</code>,
+         * which makes deserialization of {@link java.util.Set}s fail if an element to add
+         * is already contained in the {@code Set} (instead of being silently dropped).
+         * If existing {@code Set} is being updated (merged), this includes elements it
+         * contained before the update.
+         *<p>
+         * Only affects deserialization, has no effect on serialization.
+         *<p>
+         * NOTE: only supported by Jackson 3.x databind, starting with 3.4; has no effect
+         * with Jackson 2.x.
+         *
+         * @since 2.24
+         */
+        FAIL_ON_DUPLICATE_SET_ELEMENTS
     }
 
     /**
