@@ -245,6 +245,16 @@ public @interface JsonFormat
 
         /**
          * Value that indicates that (JSON) Array type should be used.
+         *<p>
+         * When used for POJOs, property values are written as elements of the Array,
+         * in order of properties (see {@link JsonPropertyOrder}), and are matched by
+         * position when reading.
+         *<p>
+         * NOTE: a property that is serialized but not deserialized -- such as one
+         * with {@code @JsonProperty(access = JsonProperty.Access.READ_ONLY)} -- has
+         * no position when reading: unless such properties are ordered last (with
+         * {@link JsonPropertyOrder}), values that follow will be bound to
+         * wrong properties.
          */
         ARRAY,
 
