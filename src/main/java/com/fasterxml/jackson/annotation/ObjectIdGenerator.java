@@ -182,9 +182,8 @@ public abstract class ObjectIdGenerator<T>
         /**
          * Ordering meant for use by hash-based collections, for keys with the same
          * hash code. If {@link #key} is a {@link String}, {@link Long}, {@link Integer}
-         * or {@link UUID}, orders by its type (in that order) and then by its value;
-         * keys of all other types are ordered last, with no ordering among them.
-         * After this, orders by names of {@link #type} and {@link #scope}.
+         * or {@link UUID}, orders by its type and then by its value; keys of all
+         * other types are ordered last, with no ordering among them.
          *<p>
          * NOTE: not consistent with {@link #equals}: may return 0 for keys that are not
          * equal (for example, if {@link #key} is of some other type), so keys should
@@ -195,23 +194,14 @@ public abstract class ObjectIdGenerator<T>
         @Override
         public int compareTo(IdKey other)
         {
-            if (other == this) return 0;
             final int rank = _rank(key);
             // Must not consider ids of different ranks "equal": would make ordering
             // non-transitive, and HashMap could then fail to find entries
-            int diff = Integer.compare(rank, _rank(other.key));
-            if (diff == 0) {
-                if (rank != RANK_OTHER) {
-                    diff = _compare(key, other.key);
-                }
-                if (diff == 0) {
-                    diff = _compareNames(type, other.type);
-                    if (diff == 0) {
-                        diff = _compareNames(scope, other.scope);
-                    }
-                }
+            final int diff = Integer.compare(rank, _rank(other.key));
+            if (diff != 0 || rank == RANK_OTHER) {
+                return diff;
             }
-            return diff;
+            return _compare(key, other.key);
         }
 
         // Only final JDK types are ordered by value: for others `compareTo()` may
@@ -230,13 +220,6 @@ public abstract class ObjectIdGenerator<T>
         @SuppressWarnings("unchecked")
         private static int _compare(Object key1, Object key2) {
             return ((Comparable<Object>) key1).compareTo(key2);
-        }
-
-        private static int _compareNames(Class<?> c1, Class<?> c2) {
-            if (c1 == c2) return 0;
-            if (c1 == null) return -1;
-            if (c2 == null) return 1;
-            return c1.getName().compareTo(c2.getName());
         }
 
         @Override

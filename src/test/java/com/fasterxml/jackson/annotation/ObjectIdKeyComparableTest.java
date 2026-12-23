@@ -103,10 +103,9 @@ public class ObjectIdKeyComparableTest
         _verifyLess(_key(2), _key(new UUID(0L, 1L)));
         _verifyLess(_key(new UUID(0L, 1L)), _key(new PlainId(0)));
 
-        // and with same id, by type, then scope (null first)
-        _verifyLess(new IdKey(Integer.class, null, "a"), new IdKey(String.class, null, "a"));
-        _verifyLess(new IdKey(String.class, null, "a"), new IdKey(String.class, Integer.class, "a"));
-        _verifyLess(new IdKey(String.class, Integer.class, "a"), new IdKey(String.class, Long.class, "a"));
+        // Type and scope do not affect ordering
+        assertEquals(0, new IdKey(Integer.class, null, "a")
+                .compareTo(new IdKey(String.class, Long.class, "a")));
     }
 
     // Different values, all with hash code of 0
