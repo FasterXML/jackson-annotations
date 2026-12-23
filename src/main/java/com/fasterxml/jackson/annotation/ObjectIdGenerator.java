@@ -1,7 +1,5 @@
 package com.fasterxml.jackson.annotation;
 
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -138,6 +136,9 @@ public abstract class ObjectIdGenerator<T>
     {
         private static final long serialVersionUID = 1L;
 
+        // Rank of ids that have no ordering among themselves: see _rank()
+        private static final int RANK_OTHER = 4;
+
         /**
          * Type of {@link ObjectIdGenerator} used for generating Object Id
          */
@@ -180,12 +181,13 @@ public abstract class ObjectIdGenerator<T>
 
         /**
          * Ordering meant for use by hash-based collections, for keys with the same
-         * hash code: orders by class name of {@link #key}, then by {@link #key} itself
-         * (if its class {@code C} implements {@code Comparable<C>}), and finally by names
-         * of {@link #type} and {@link #scope}.
+         * hash code. If {@link #key} is a {@link String}, {@link Long}, {@link Integer}
+         * or {@link UUID}, orders by its type (in that order) and then by its value;
+         * keys of all other types are ordered last, with no ordering among them.
+         * After this, orders by names of {@link #type} and {@link #scope}.
          *<p>
          * NOTE: not consistent with {@link #equals}: may return 0 for keys that are not
-         * equal (for example, if {@link #key} is not {@link Comparable}), so keys should
+         * equal (for example, if {@link #key} is of some other type), so keys should
          * not be used with sorted collections like {@link java.util.TreeMap}.
          *
          * @since 2.24
@@ -194,26 +196,37 @@ public abstract class ObjectIdGenerator<T>
         public int compareTo(IdKey other)
         {
             if (other == this) return 0;
-            final Class<?> keyClass = key.getClass();
-            final Class<?> otherClass = other.key.getClass();
-            int diff;
-
-            if (keyClass == otherClass) {
-                diff = _isSelfComparable(keyClass) ? _compare(key, other.key) : 0;
-            } else {
-                // Must not consider different classes "equal": would make ordering
-                // non-transitive, and HashMap could then fail to find entries
-                diff = keyClass.getName().compareTo(otherClass.getName());
-            }
+            final int rank = _rank(key);
+            // Must not consider ids of different ranks "equal": would make ordering
+            // non-transitive, and HashMap could then fail to find entries
+            int diff = Integer.compare(rank, _rank(other.key));
             if (diff == 0) {
-                diff = _compareNames(type, other.type);
+                if (rank != RANK_OTHER) {
+                    diff = _compare(key, other.key);
+                }
                 if (diff == 0) {
-                    diff = _compareNames(scope, other.scope);
+                    diff = _compareNames(type, other.type);
+                    if (diff == 0) {
+                        diff = _compareNames(scope, other.scope);
+                    }
                 }
             }
             return diff;
         }
 
+        // Only final JDK types are ordered by value: for others `compareTo()` may
+        // fail or disagree with `equals()`, and instances of different classes
+        // may be equal to each other
+        private static int _rank(Object key) {
+            final Class<?> cls = key.getClass();
+            if (cls == String.class) return 0;
+            if (cls == Long.class) return 1;
+            if (cls == Integer.class) return 2;
+            if (cls == UUID.class) return 3;
+            return RANK_OTHER;
+        }
+
+        // Only called for keys of same class, known to be Comparable
         @SuppressWarnings("unchecked")
         private static int _compare(Object key1, Object key2) {
             return ((Comparable<Object>) key1).compareTo(key2);
@@ -224,28 +237,6 @@ public abstract class ObjectIdGenerator<T>
             if (c1 == null) return -1;
             if (c2 == null) return 1;
             return c1.getName().compareTo(c2.getName());
-        }
-
-        // Same check as what HashMap uses: class must be declared as comparable to
-        // itself, not just to some other type (which could fail with ClassCastException)
-        private static boolean _isSelfComparable(Class<?> cls)
-        {
-            // Common id types first, to avoid reflection
-            if (cls == String.class || cls == Long.class || cls == UUID.class) {
-                return true;
-            }
-            if (Comparable.class.isAssignableFrom(cls)) {
-                for (Type t : cls.getGenericInterfaces()) {
-                    if (t instanceof ParameterizedType) {
-                        ParameterizedType pt = (ParameterizedType) t;
-                        if (pt.getRawType() == Comparable.class
-                                && pt.getActualTypeArguments()[0] == cls) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            return false;
         }
 
         @Override
