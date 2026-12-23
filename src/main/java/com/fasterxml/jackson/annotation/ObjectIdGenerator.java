@@ -1,6 +1,7 @@
 package com.fasterxml.jackson.annotation;
 
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Definition of API used for constructing Object Identifiers
@@ -126,11 +127,17 @@ public abstract class ObjectIdGenerator<T>
      * Simple key class that can be used as a key for
      * ObjectId-to-POJO mappings, when multiple ObjectId types
      * and scopes are used.
+     *<p>
+     * Since 2.24 implements {@link Comparable}, to let {@link java.util.HashMap}
+     * order keys that have the same hash code: see {@link #compareTo}.
      */
     public final static class IdKey
-        implements java.io.Serializable
+        implements java.io.Serializable, Comparable<IdKey>
     {
         private static final long serialVersionUID = 1L;
+
+        // Rank of ids that have no ordering among themselves: see _rank()
+        private static final int RANK_OTHER = 4;
 
         /**
          * Type of {@link ObjectIdGenerator} used for generating Object Id
@@ -170,6 +177,49 @@ public abstract class ObjectIdGenerator<T>
             if (o.getClass() != getClass()) return false;
             IdKey other = (IdKey) o;
             return (other.key.equals(key)) && (other.type == type) && (other.scope == scope);
+        }
+
+        /**
+         * Ordering meant for use by hash-based collections, for keys with the same
+         * hash code. If {@link #key} is a {@link String}, {@link Long}, {@link Integer}
+         * or {@link UUID}, orders by its type and then by its value; keys of all
+         * other types are ordered last, with no ordering among them.
+         *<p>
+         * NOTE: not consistent with {@link #equals}: may return 0 for keys that are not
+         * equal (for example, if {@link #key} is of some other type), so keys should
+         * not be used with sorted collections like {@link java.util.TreeMap}.
+         *
+         * @since 2.24
+         */
+        @Override
+        public int compareTo(IdKey other)
+        {
+            final int rank = _rank(key);
+            // Must not consider ids of different ranks "equal": would make ordering
+            // non-transitive, and HashMap could then fail to find entries
+            final int diff = Integer.compare(rank, _rank(other.key));
+            if (diff != 0 || rank == RANK_OTHER) {
+                return diff;
+            }
+            return _compare(key, other.key);
+        }
+
+        // Only final JDK types are ordered by value: for others `compareTo()` may
+        // fail or disagree with `equals()`, and instances of different classes
+        // may be equal to each other
+        private static int _rank(Object key) {
+            final Class<?> cls = key.getClass();
+            if (cls == String.class) return 0;
+            if (cls == Long.class) return 1;
+            if (cls == Integer.class) return 2;
+            if (cls == UUID.class) return 3;
+            return RANK_OTHER;
+        }
+
+        // Only called for keys of same class, known to be Comparable
+        @SuppressWarnings("unchecked")
+        private static int _compare(Object key1, Object key2) {
+            return ((Comparable<Object>) key1).compareTo(key2);
         }
 
         @Override
