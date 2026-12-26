@@ -158,6 +158,32 @@ public class JsonIncludeTest
     }
 
     @Test
+    public void testContentOverrideKeepsValueFilter()
+    {
+        JsonInclude.Value base = EMPTY.withValueFilter(String.class).withContentFilter(Long.class);
+        JsonInclude.Value merged = base.withOverrides(EMPTY.withContentInclusion(Include.NON_NULL));
+
+        assertEquals(Include.CUSTOM, merged.getValueInclusion());
+        assertEquals(String.class, merged.getValueFilter());
+        assertEquals(Include.NON_NULL, merged.getContentInclusion());
+        assertNull(merged.getContentFilter());
+    }
+
+    @Test
+    public void testValueFilterOverrideKeepsContentFilter()
+    {
+        JsonInclude.Value base = EMPTY.withValueFilter(Integer.class).withContentFilter(Long.class);
+        JsonInclude.Value override = JsonInclude.Value.construct(Include.USE_DEFAULTS, Include.USE_DEFAULTS,
+                String.class, null);
+        JsonInclude.Value merged = base.withOverrides(override);
+
+        assertEquals(Include.CUSTOM, merged.getValueInclusion());
+        assertEquals(String.class, merged.getValueFilter());
+        assertEquals(Include.CUSTOM, merged.getContentInclusion());
+        assertEquals(Long.class, merged.getContentFilter());
+    }
+
+    @Test
     public void testFilters()
     {
         JsonInclude.Value empty = JsonInclude.Value.empty();
