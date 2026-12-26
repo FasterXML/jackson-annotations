@@ -446,21 +446,23 @@ public @interface JsonInclude
             Class<?> vf = overrides._valueFilter;
             Class<?> cf = overrides._contentFilter;
 
-            boolean viDiff = (vi != _valueInclusion) && (vi != Include.USE_DEFAULTS);
-            boolean ciDiff = (ci != _contentInclusion) && (ci != Include.USE_DEFAULTS);
-            boolean filterDiff = (vf != _valueFilter) || (cf != _contentFilter);
-
-            if (viDiff) {
-                if (ciDiff) {
-                    return new Value(vi, ci, vf, cf);
+            if (vi == Include.USE_DEFAULTS) {
+                vi = _valueInclusion;
+                if (vf == null) {
+                    vf = _valueFilter;
                 }
-                return new Value(vi, _contentInclusion, vf, cf);
-            } else if (ciDiff) {
-                return new Value(_valueInclusion, ci, vf, cf);
-            } else if (filterDiff) {
-                return new Value(_valueInclusion, _contentInclusion, vf, cf);
             }
-            return this;
+            if (ci == Include.USE_DEFAULTS) {
+                ci = _contentInclusion;
+                if (cf == null) {
+                    cf = _contentFilter;
+                }
+            }
+            if ((vi == _valueInclusion) && (ci == _contentInclusion)
+                    && (vf == _valueFilter) && (cf == _contentFilter)) {
+                return this;
+            }
+            return new Value(vi, ci, vf, cf);
         }
 
         /**
